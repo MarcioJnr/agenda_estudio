@@ -1,14 +1,18 @@
 (function () {
   "use strict";
 
+  // ---------- Espaço desta página (definido em espaco.js) ----------
+  const ESPACO = window.AGENDA_ESPACO;
+  const SLUG_PADRAO = "estudio";
+
   // ---------- Constantes ----------
-  const HORA_ABERTURA = 6;
-  const HORA_FECHAMENTO = 23;
+  // Horário padrão até o banco responder; o valor real vem de dados_espaco
+  const horario = { abre: 6, fecha: 23 };
   const MINUTOS_POR_HORA = 60;
   const PASSO_INICIO_MIN = 15;          // opções de início a cada 15 min
   const PASSO_CLIQUE_MIN = 30;          // toque na grade arredonda para 30 min
-  const DURACAO_PADRAO_MIN = 60;
-  const DURACOES_RAPIDAS_MIN = [30, 60, 90, 120];
+  const DURACAO_PADRAO_MIN = ESPACO.duracaoPadrao;
+  const DURACOES_RAPIDAS_MIN = ESPACO.duracoesRapidas;
   const DURACOES_MIN = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240];
   const ROTULO_OUTRA = "Outra";
   const CENTAVOS_POR_REAL = 100;
@@ -18,17 +22,17 @@
   const TAMANHO_PIN = 4;
   const INTERVALO_ATUALIZACAO_MS = 30000;
   const DURACAO_AVISO_MS = 3500;
-  const CHAVE_SESSAO = "agendaEstudio.sessao";
-  const CANAL_TEMPO_REAL = "agenda-estudio";
+  const CHAVE_SESSAO = "agendaEstudio.sessao" + (ESPACO.slug === SLUG_PADRAO ? "" : "." + ESPACO.slug);
+  const CANAL_TEMPO_REAL = "agenda-" + ESPACO.slug;
   const EVENTO_MUDANCA = "mudou";
   const ERRO_SESSAO = "SESSAO_INVALIDA";
   const FUNCAO_LEMBRETES = "enviar-lembretes";
   const ANTECEDENCIAS_MIN = [60, 120];
   const ARQUIVO_SW = "sw.js";
-  const CORES = {
-    1: { fundo: "var(--p1)", borda: "var(--p1-borda)" },
-    2: { fundo: "var(--p2)", borda: "var(--p2-borda)" }
-  };
+  const CORES = [
+    { fundo: "var(--p1)", borda: "var(--p1-borda)" },
+    { fundo: "var(--p2)", borda: "var(--p2-borda)" }
+  ];
 
   // ---------- Utilidades ----------
   const $ = (id) => document.getElementById(id);
@@ -115,6 +119,22 @@
     pin: "", pinPessoa: null, pinModo: "entrar", pinPrimeiro: ""
   };
   const nomeDe = (id) => (estado.profissionais.find((p) => p.id === id) || {}).nome || "";
+  // Cor pela ordem da profissional no espaço (1ª = p1, 2ª = p2)
+  function corDe(id) {
+    const i = Math.max(0, estado.profissionais.findIndex((p) => p.id === id));
+    return CORES[i % CORES.length];
+  }
+
+  const horaDe = (hhmm) => Number(String(hhmm).split(":")[0]);
+  let opcoesMontadas = false;
+  async function carregarEspaco() {
+    const d = await rpc("dados_espaco", { p_slug: ESPACO.slug });
+    if (!d) throw new Error("Espaço não encontrado.");
+    estado.profissionais = d.profissionais;
+    horario.abre = horaDe(d.hora_abertura);
+    horario.fecha = horaDe(d.hora_fechamento);
+    if (!opcoesMontadas) { montarOpcoesModal(); opcoesMontadas = true; }
+  }
 
   // ---------- Entrada por PIN ----------
   async function mostrarEntrada() {
@@ -124,13 +144,16 @@
     $("listaProfissionais").hidden = false;
     $("entradaSub").textContent = "Quem está entrando?";
     try {
-      estado.profissionais = await rpc("listar_profissionais");
+      await carregarEspaco();
     } catch (e) { $("entradaSub").textContent = e.message; return; }
+    const unica = estado.profissionais.length === 1;
+    $("btnTrocarPessoa").hidden = unica;
+    if (unica) { abrirPin(estado.profissionais[0]); return; }
     const lista = $("listaProfissionais");
     lista.replaceChildren(...estado.profissionais.map((p) => el("button", {
       type: "button", class: "pessoa", onclick: () => abrirPin(p)
     }, [
-      el("span", { class: "bola", text: p.nome.charAt(0), style: { background: CORES[p.id].fundo, "border": "2px solid " + CORES[p.id].borda } }),
+      el("span", { class: "bola", text: p.nome.charAt(0), style: { background: corDe(p.id).fundo, "border": "2px solid " + corDe(p.id).borda } }),
       el("span", {}, [document.createTextNode(p.nome), el("small", { text: p.possui_pin ? "Entrar com PIN" : "Primeiro acesso: criar PIN" })])
     ])));
   }
@@ -191,7 +214,8 @@
   async function iniciarAgenda(token) {
     try {
       const [s] = await rpc("minha_sessao", { p_token: token });
-      if (!estado.profissionais.length) estado.profissionais = await rpc("listar_profissionais");
+      if (s.espaco !== ESPACO.slug) { encerrarSessao(); return; }
+      await carregarEspaco();
       estado.sessao = { token, id: s.id, nome: s.nome, taxa: Number(s.taxa_estudio) };
     } catch (e) {
       // Sessão inválida já volta para a entrada dentro de rpc(); aqui é falha de rede
@@ -202,13 +226,14 @@
     }
     $("telaEntrada").hidden = true;
     $("telaAgenda").hidden = false;
-    const cor = CORES[estado.sessao.id];
+    const cor = corDe(estado.sessao.id);
     const selo = $("seloUsuaria");
     selo.textContent = estado.sessao.nome;
     selo.style.background = cor.fundo;
+    $("legenda").hidden = estado.profissionais.length < 2;
     $("legenda").replaceChildren(...estado.profissionais.map((p) => el("span", {
       text: p.nome + (p.id === estado.sessao.id ? " (você)" : ""),
-      style: { "--c": CORES[p.id].fundo, "--b": CORES[p.id].borda }
+      style: { "--c": corDe(p.id).fundo, "--b": corDe(p.id).borda }
     })));
     conectarTempoReal();
     await carregar();
@@ -304,7 +329,7 @@
     }));
 
     const dias = diasVisiveis();
-    const totalHoras = HORA_FECHAMENTO - HORA_ABERTURA;
+    const totalHoras = horario.fecha - horario.abre;
     const altura = "calc(var(--hora) * " + totalHoras + ")";
     const pxHora = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hora"));
 
@@ -312,7 +337,7 @@
       el("div", { class: mesmoDia(d, hoje) ? "hoje" : "", text: fmtDiaSemana.format(d).replace(".", "") + " " + d.getDate() }))));
 
     const horas = el("div", { class: "horas", style: { height: altura } }, Array.from({ length: totalHoras }, (_, i) =>
-      el("span", { text: pad(HORA_ABERTURA + i) + "h", style: { top: "calc(var(--hora) * " + i + ")" } })));
+      el("span", { text: pad(horario.abre + i) + "h", style: { top: "calc(var(--hora) * " + i + ")" } })));
 
     const colunas = dias.map((d) => {
       const col = el("div", { class: "dia" + (inicioDoDia(d) < inicioDoDia(hoje) ? " passado" : ""), style: { height: altura }, "data-data": dataISO(d) });
@@ -320,11 +345,11 @@
         if (e.target !== col) return;
         const y = e.clientY - col.getBoundingClientRect().top;
         const min = Math.floor((y / pxHora) * MINUTOS_POR_HORA / PASSO_CLIQUE_MIN) * PASSO_CLIQUE_MIN;
-        abrirModal(null, dataISO(d), HORA_ABERTURA * MINUTOS_POR_HORA + min);
+        abrirModal(null, dataISO(d), horario.abre * MINUTOS_POR_HORA + min);
       });
       estado.agendamentos.filter((a) => mesmoDia(a.inicio, d)).forEach((a) => col.append(blocoEvento(a)));
       if (mesmoDia(d, hoje)) {
-        const m = minutosDoDia(hoje) - HORA_ABERTURA * MINUTOS_POR_HORA;
+        const m = minutosDoDia(hoje) - horario.abre * MINUTOS_POR_HORA;
         if (m >= 0 && m <= totalHoras * MINUTOS_POR_HORA) col.append(el("div", { class: "agora", style: { top: "calc(var(--hora) * " + (m / MINUTOS_POR_HORA) + ")" } }));
       }
       return col;
@@ -337,9 +362,9 @@
   }
 
   function blocoEvento(a) {
-    const ini = minutosDoDia(a.inicio) - HORA_ABERTURA * MINUTOS_POR_HORA;
+    const ini = minutosDoDia(a.inicio) - horario.abre * MINUTOS_POR_HORA;
     const dur = (a.fim - a.inicio) / 60000;
-    const cor = CORES[a.profissional_id] || CORES[1];
+    const cor = corDe(a.profissional_id);
     const faixa = hhmm(a.inicio) + "–" + hhmm(a.fim);
     const filhos = [el("b", { text: nomeDe(a.profissional_id) }), el("span", { class: "det", text: faixa })];
     if (a.meu && a.observacao) filhos.push(el("span", { class: "det", text: a.observacao }));
@@ -359,7 +384,7 @@
   // ---------- Modal ----------
   function montarOpcoesModal() {
     const inicios = [];
-    for (let m = HORA_ABERTURA * MINUTOS_POR_HORA; m < HORA_FECHAMENTO * MINUTOS_POR_HORA; m += PASSO_INICIO_MIN) inicios.push(m);
+    for (let m = horario.abre * MINUTOS_POR_HORA; m < horario.fecha * MINUTOS_POR_HORA; m += PASSO_INICIO_MIN) inicios.push(m);
     $("campoInicio").replaceChildren(...inicios.map((m) => el("option", { value: String(m), text: minutosParaHHMM(m) })));
     $("campoDuracao").replaceChildren(...DURACOES_MIN.map((m) => el("option", { value: String(m), text: rotuloDuracao(m) })));
     const chips = DURACOES_RAPIDAS_MIN.map((m) => el("button", {
@@ -416,7 +441,7 @@
   function proximoInicioLivre() {
     const agora = new Date();
     const m = Math.ceil(minutosDoDia(agora) / PASSO_CLIQUE_MIN) * PASSO_CLIQUE_MIN;
-    const min = HORA_ABERTURA * MINUTOS_POR_HORA, max = HORA_FECHAMENTO * MINUTOS_POR_HORA - DURACAO_PADRAO_MIN;
+    const min = horario.abre * MINUTOS_POR_HORA, max = horario.fecha * MINUTOS_POR_HORA - DURACAO_PADRAO_MIN;
     return mesmoDia(diaPadraoNovo(), agora) ? Math.min(Math.max(m, min), max) : min + 3 * MINUTOS_POR_HORA;
   }
 
@@ -432,9 +457,9 @@
     if (!$("campoData").value) { $("fimPrevisto").textContent = ""; return; }
     const { ini, fim } = lerPeriodo();
     const choque = estado.agendamentos.find((a) => a.id !== estado.editandoId && a.inicio < fim && a.fim > ini);
-    const passaFechamento = fim > dataDeISO($("campoData").value, HORA_FECHAMENTO * MINUTOS_POR_HORA);
+    const passaFechamento = fim > dataDeISO($("campoData").value, horario.fecha * MINUTOS_POR_HORA);
     let txt = "Termina às " + hhmm(fim);
-    if (passaFechamento) txt += " · passa do fechamento (" + HORA_FECHAMENTO + "h)";
+    if (passaFechamento) txt += " · passa do fechamento (" + horario.fecha + "h)";
     if (choque) txt += " · choca com " + nomeDe(choque.profissional_id) + " (" + hhmm(choque.inicio) + "–" + hhmm(choque.fim) + ")";
     $("fimPrevisto").textContent = txt;
     $("fimPrevisto").style.color = choque || passaFechamento ? "var(--erro)" : "";
@@ -445,8 +470,8 @@
     const erro = $("modalErro");
     if (!$("campoData").value) { erro.textContent = "Escolha o dia."; return; }
     const { ini, fim } = lerPeriodo();
-    const limite = dataDeISO($("campoData").value, HORA_FECHAMENTO * MINUTOS_POR_HORA);
-    if (fim > limite) { erro.textContent = "O estúdio fecha às " + HORA_FECHAMENTO + "h. Diminua a duração."; return; }
+    const limite = dataDeISO($("campoData").value, horario.fecha * MINUTOS_POR_HORA);
+    if (fim > limite) { erro.textContent = "O atendimento vai até as " + horario.fecha + "h. Diminua a duração."; return; }
     const valor = parseValor($("campoValor").value);
     if (Number.isNaN(valor)) { erro.textContent = "Valor inválido."; return; }
     const btn = $("btnSalvar");
@@ -515,6 +540,7 @@
   }
 
   function instrucoesTelaInicio() {
+    if (!ehIOS()) return [el("p", { text: "Este navegador não suporta notificações. No Android, abra a agenda pelo Google Chrome." })];
     return [
       el("p", { text: "Para receber os lembretes no iPhone, a agenda precisa estar na tela inicial:" }),
       el("ol", {}, [
@@ -530,7 +556,8 @@
     $("btnTesteLembrete").hidden = true;
     if (!suportaPush() || (ehIOS() && !modoApp())) { c.replaceChildren(...instrucoesTelaInicio()); return; }
     if (Notification.permission === "denied") {
-      c.replaceChildren(el("p", { text: "As notificações estão bloqueadas para a agenda. Libere em Ajustes → Notificações → Agenda → Permitir Notificações, e volte aqui." }));
+      const caminho = ehIOS() ? "Ajustes → Notificações → (nome do app) → Permitir Notificações" : "Chrome → ⋮ → Configurações → Configurações do site → Notificações → permitir este site";
+      c.replaceChildren(el("p", { text: "As notificações estão bloqueadas para a agenda. Libere em " + caminho + ", e volte aqui." }));
       return;
     }
     c.replaceChildren(el("p", { text: "Carregando…" }));
@@ -604,7 +631,6 @@
   // ---------- Início ----------
   function ligarEventos() {
     montarTeclado();
-    montarOpcoesModal();
     $("btnTrocarPessoa").addEventListener("click", mostrarEntrada);
     $("btnSair").addEventListener("click", sair);
     $("btnLembretes").addEventListener("click", abrirLembretes);

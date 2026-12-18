@@ -1,0 +1,37 @@
+/* Tema do Espaço Adamas: roxo profundo, violeta e magenta, inspirado no logo */
+:root {
+  --fundo: light-dark(#F7F1FB, #14081D);
+  --cartao: light-dark(#FFFFFF, #1F0D2D);
+  --tinta: light-dark(#2A0B3D, #F3E6FB);
+  --suave: light-dark(#6F5A80, #B9A2CC);
+  --linha: light-dark(#ECE0F4, #2E1840);
+  --linha-forte: light-dark(#D9C4E8, #432458);
+  --acento: light-dark(#4B1670, #C27BF0);
+  --acento-tinta: light-dark(#FFFFFF, #14081D);
+  --ouro: light-dark(#A12C9E, #E58AE6);
+  --p1: light-dark(#E7D2F5, #4A2066);      /* Girlene */
+  --p1-borda: light-dark(#7E3BAE, #C27BF0);
+  --p2: light-dark(#F5D3EA, #5C1F4E);
+  --p2-borda: light-dark(#A12C9E, #E58AE6);
+  --erro: light-dark(#A3243A, #FFA3B3);
+  --sombra: light-dark(rgb(42 11 61 / .12), rgb(0 0 0 / .45));
+}
+
+h1, h2, .card strong, .pessoa .bola {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+}
+.entrada h1 { font-size: 46px; letter-spacing: .02em; }
+.topo h1 { font-size: 30px; }
+.modal h2 { font-size: 28px; }
+.resumo h2 { font-size: 26px; }
+.card strong { font-size: 32px; }
+.entrada {
+  background:
+    radial-gradient(120% 60% at 50% 0%, light-dark(#E2C6F4, #3B0F5C) 0%, transparent 62%),
+    radial-gradient(90% 50% at 50% 100%, light-dark(#F3D1EC, #4A123F) 0%, transparent 60%),
+    var(--fundo);
+}
+@media (max-width: 480px) {
+  .topo h1 { font-size: 26px; }
+}

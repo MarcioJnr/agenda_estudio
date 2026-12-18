@@ -9,6 +9,23 @@ Agenda compartilhada entre Maísa e Ozelia para o uso do estúdio, das 6h às 23
 - Resumo da semana e do mês com o total e o número de atendimentos. Para a Maísa, aparece também o repasse de 20% ao estúdio.
 - Atualização em tempo real: quando uma marca um horário, ele aparece para a outra. Como reforço, a página também recarrega a cada 30 s e ao voltar para a aba.
 
+## Espaços
+
+O mesmo app atende agendas independentes. Cada espaço tem endereço, login, cores e durações próprios, e os dados de um nunca aparecem no outro.
+
+| Espaço | Endereço | Profissionais |
+|---|---|---|
+| Estúdio | `/agenda_estudio/` | Maísa e Ozelia |
+| Espaço Adamas | `/agenda_estudio/adamas/` | Girlene |
+
+- No banco, a tabela `espacos` guarda o nome, o horário de funcionamento e o título das notificações. `profissionais.espaco_id` e `agendamentos.espaco_id` ligam cada registro ao seu espaço.
+- A regra que impede choque de horário vale dentro de cada espaço.
+- Todas as funções descobrem o espaço pela sessão do PIN.
+- Cada pasta tem um `espaco.js` com o slug e as durações rápidas. A pasta `adamas/` também tem `tema.css`, `manifest.webmanifest`, ícones e `sw.js` próprios, para virar um app separado na tela inicial e ter lembretes independentes.
+- O login de cada espaço fica guardado numa chave própria do navegador, então dá para usar os dois no mesmo aparelho.
+
+**Novo espaço:** inserir o registro em `espacos` e em `profissionais`, depois copiar a pasta `adamas/` trocando o slug em `espaco.js`, o tema, os textos do `index.html`, o manifest e o ícone.
+
 ## Lembretes (notificações)
 
 - Cada uma toca em **Lembretes** e escolhe **1h** ou **2h antes**. No iPhone, isso só funciona com a agenda adicionada à Tela de Início (iOS 16.4 ou mais novo) e aberta pelo ícone.

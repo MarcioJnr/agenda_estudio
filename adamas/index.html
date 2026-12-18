@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espaço Adamas</title>
+<meta name="description" content="Agenda do Espaço Adamas.">
+<meta name="theme-color" content="#F7F1FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14081D" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Adamas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Marcellus&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="tema.css">
+</head>
+<body>
+
+<!-- Tela de entrada -->
+<section id="telaEntrada" class="entrada" hidden>
+  <div class="entrada-caixa">
+    <h1>Espaço Adamas</h1>
+    <p class="sub" id="entradaSub">Quem está entrando?</p>
+    <div id="listaProfissionais" class="escolha"></div>
+    <div id="areaPin" class="pin" hidden>
+      <p id="pinTitulo" class="pin-titulo"></p>
+      <div class="pin-pontos" id="pinPontos" aria-live="polite"></div>
+      <p id="pinErro" class="erro" role="alert"></p>
+      <div class="teclado" id="teclado"></div>
+      <button type="button" class="link" id="btnTrocarPessoa">Não sou eu</button>
+    </div>
+  </div>
+</section>
+
+<!-- Agenda -->
+<section id="telaAgenda" hidden>
+  <header class="topo">
+    <h1>Espaço Adamas</h1>
+    <div class="quem">
+      <span class="selo" id="seloUsuaria"></span>
+      <button type="button" class="link" id="btnLembretes">Lembretes</button>
+      <button type="button" class="link" id="btnSair">Sair</button>
+    </div>
+  </header>
+
+  <nav class="semana-nav" aria-label="Semana">
+    <button type="button" class="seta" id="btnSemanaAnterior" aria-label="Semana anterior">‹</button>
+    <div class="semana-titulo">
+      <strong id="tituloSemana"></strong>
+      <button type="button" class="link" id="btnHoje">Hoje</button>
+    </div>
+    <button type="button" class="seta" id="btnProximaSemana" aria-label="Próxima semana">›</button>
+  </nav>
+
+  <div class="dias-abas" id="diasAbas" role="tablist"></div>
+
+  <div class="legenda" id="legenda"></div>
+
+  <main class="grade-envolto">
+    <div class="grade" id="grade"></div>
+    <p class="carregando" id="estadoCarga" role="status"></p>
+  </main>
+
+  <section class="resumo" aria-labelledby="tituloResumo">
+    <h2 id="tituloResumo">Seus valores <span>só você vê</span></h2>
+    <div class="resumo-cards" id="resumoCards"></div>
+  </section>
+
+  <button type="button" class="fab" id="btnNovo" aria-label="Marcar horário">+ Marcar horário</button>
+</section>
+
+<!-- Modal de agendamento -->
+<div class="modal-fundo" id="modal" hidden>
+  <form class="modal" id="formAgendamento" novalidate>
+    <h2 id="modalTitulo">Marcar horário</h2>
+    <label>Dia
+      <input type="date" id="campoData" required>
+    </label>
+    <label>Início
+      <select id="campoInicio"></select>
+    </label>
+    <fieldset class="duracao">
+      <legend>Duração</legend>
+      <div class="chips" id="chipsDuracao"></div>
+      <select id="campoDuracao" aria-label="Outra duração" hidden></select>
+    </fieldset>
+    <p class="fim-previsto" id="fimPrevisto"></p>
+    <label>Observação <small>opcional · só você vê</small>
+      <input type="text" id="campoObservacao" maxlength="200" placeholder="Ex.: nome da cliente, serviço">
+    </label>
+    <label>Valor do serviço <small>opcional · só você vê</small>
+      <input type="text" id="campoValor" inputmode="numeric" autocomplete="off" placeholder="0,00">
+    </label>
+    <p class="erro" id="modalErro" role="alert"></p>
+    <div class="modal-acoes">
+      <button type="button" class="btn-excluir" id="btnExcluir" hidden>Excluir</button>
+      <span class="espaco"></span>
+      <button type="button" class="btn-sec" id="btnCancelar">Cancelar</button>
+      <button type="submit" class="btn-pri" id="btnSalvar">Salvar</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modal de lembretes -->
+<div class="modal-fundo" id="modalLembretes" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lembTitulo">
+    <h2 id="lembTitulo">Lembretes</h2>
+    <div id="lembConteudo" class="lemb"></div>
+    <p class="erro" id="lembErro" role="alert"></p>
+    <div class="modal-acoes">
+      <button type="button" class="btn-sec" id="btnTesteLembrete" hidden>Enviar teste</button>
+      <span class="espaco"></span>
+      <button type="button" class="btn-pri" id="btnFecharLembretes">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="aviso" id="aviso" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script src="espaco.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

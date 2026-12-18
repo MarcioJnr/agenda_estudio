@@ -4,7 +4,7 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const FUSO_HORARIO = "America/Sao_Paulo";
-const TITULO = "Agenda do estúdio";
+const TITULO_PADRAO = "Agenda";
 const MS_POR_MINUTO = 60000;
 const MINUTOS_POR_HORA = 60;
 const TTL_SEGUNDOS = 3600;
@@ -15,7 +15,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-type Inscricao = { id: number; endpoint: string; p256dh: string; auth: string };
+type Inscricao = { id: number; endpoint: string; p256dh: string; auth: string; titulo?: string };
 
 function json(dados: unknown, status = 200): Response {
   return new Response(JSON.stringify(dados), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -42,7 +42,7 @@ async function enviar(sb: SupabaseClient, i: Inscricao, corpo: string): Promise<
   try {
     await webpush.sendNotification(
       { endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } },
-      JSON.stringify({ title: TITULO, body: corpo }),
+      JSON.stringify({ title: i.titulo || TITULO_PADRAO, body: corpo }),
       { TTL: TTL_SEGUNDOS },
     );
     return true;
@@ -81,11 +81,11 @@ Deno.serve(async (req) => {
     if (error) throw error;
     const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO_HORARIO });
     let enviados = 0;
-    for (const p of pendentes as (Inscricao & { inscricao_id: number; agendamento_id: number; inicio: string })[]) {
+    for (const p of pendentes as (Inscricao & { inscricao_id: number; agendamento_id: number; inicio: string; titulo: string })[]) {
       const inicio = new Date(p.inicio);
       const faltam = Math.max(1, Math.round((inicio.getTime() - Date.now()) / MS_POR_MINUTO));
       const texto = `Seu atendimento das ${hora.format(inicio)} começa em ${textoFaltam(faltam)}.`;
-      const ok = await enviar(sb, { id: p.inscricao_id, endpoint: p.endpoint, p256dh: p.p256dh, auth: p.auth }, texto);
+      const ok = await enviar(sb, { id: p.inscricao_id, endpoint: p.endpoint, p256dh: p.p256dh, auth: p.auth, titulo: p.titulo }, texto);
       if (ok) {
         await sb.from("lembretes_enviados").insert({ agendamento_id: p.agendamento_id, inscricao_id: p.inscricao_id });
         enviados++;
