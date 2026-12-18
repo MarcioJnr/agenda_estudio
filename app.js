@@ -11,6 +11,8 @@
   const DURACOES_RAPIDAS_MIN = [30, 60, 90, 120];
   const DURACOES_MIN = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240];
   const ROTULO_OUTRA = "Outra";
+  const CENTAVOS_POR_REAL = 100;
+  const MAX_DIGITOS_VALOR = 7;          // até R$ 99.999,99
   const DIAS_SEMANA = 7;
   const LARGURA_MINIMA_SEMANA = 760;    // acima disso mostra a semana inteira
   const TAMANHO_PIN = 4;
@@ -51,6 +53,14 @@
     const n = Number(normal);
     return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
   }
+  // Máscara de moeda: só aceita dígitos e preenche da direita (8000 -> 80,00)
+  const fmtValorCampo = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function formatarValorCampo(valor) { return valor === null || valor === undefined ? "" : fmtValorCampo.format(valor); }
+  function mascararValor(e) {
+    const digitos = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, MAX_DIGITOS_VALOR);
+    e.target.value = digitos ? formatarValorCampo(Number(digitos) / CENTAVOS_POR_REAL) : "";
+  }
+
   function el(tag, props, filhos) {
     const e = document.createElement(tag);
     Object.entries(props || {}).forEach(([k, v]) => {
@@ -382,7 +392,7 @@
     if (!DURACOES_MIN.includes(dur)) $("campoDuracao").append(el("option", { value: String(dur), text: rotuloDuracao(dur) }));
     escolherDuracao(dur, false);
     $("campoObservacao").value = ag && ag.observacao ? ag.observacao : "";
-    $("campoValor").value = ag && ag.valor !== null ? String(ag.valor).replace(".", ",") : "";
+    $("campoValor").value = ag ? formatarValorCampo(ag.valor) : "";
     atualizarFim();
     $("modal").hidden = false;
     setTimeout(() => $("campoInicio").focus(), 0);
@@ -430,7 +440,7 @@
     const limite = dataDeISO($("campoData").value, HORA_FECHAMENTO * MINUTOS_POR_HORA);
     if (fim > limite) { erro.textContent = "O estúdio fecha às " + HORA_FECHAMENTO + "h. Diminua a duração."; return; }
     const valor = parseValor($("campoValor").value);
-    if (Number.isNaN(valor)) { erro.textContent = "Valor inválido. Use algo como 80 ou 80,50."; return; }
+    if (Number.isNaN(valor)) { erro.textContent = "Valor inválido."; return; }
     const btn = $("btnSalvar");
     btn.disabled = true; erro.textContent = "";
     try {
@@ -482,6 +492,7 @@
     $("btnCancelar").addEventListener("click", fecharModal);
     $("btnExcluir").addEventListener("click", excluir);
     $("formAgendamento").addEventListener("submit", salvar);
+    $("campoValor").addEventListener("input", mascararValor);
     ["campoData", "campoInicio", "campoDuracao"].forEach((id) => $(id).addEventListener("change", atualizarFim));
     $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) fecharModal(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("modal").hidden) fecharModal(); });
