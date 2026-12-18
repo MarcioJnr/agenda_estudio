@@ -77,14 +77,14 @@
     <label>Dia
       <input type="date" id="campoData" required>
     </label>
-    <div class="linha">
-      <label>Início
-        <select id="campoInicio"></select>
-      </label>
-      <label>Duração
-        <select id="campoDuracao"></select>
-      </label>
-    </div>
+    <label>Início
+      <select id="campoInicio"></select>
+    </label>
+    <fieldset class="duracao">
+      <legend>Duração</legend>
+      <div class="chips" id="chipsDuracao"></div>
+      <select id="campoDuracao" aria-label="Outra duração" hidden></select>
+    </fieldset>
     <p class="fim-previsto" id="fimPrevisto"></p>
     <label>Observação <small>opcional · só você vê</small>
       <input type="text" id="campoObservacao" maxlength="200" placeholder="Ex.: nome da cliente, área">

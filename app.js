@@ -8,7 +8,9 @@
   const PASSO_INICIO_MIN = 15;          // opções de início a cada 15 min
   const PASSO_CLIQUE_MIN = 30;          // toque na grade arredonda para 30 min
   const DURACAO_PADRAO_MIN = 60;
+  const DURACOES_RAPIDAS_MIN = [30, 60, 90, 120];
   const DURACOES_MIN = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240];
+  const ROTULO_OUTRA = "Outra";
   const DIAS_SEMANA = 7;
   const LARGURA_MINIMA_SEMANA = 760;    // acima disso mostra a semana inteira
   const TAMANHO_PIN = 4;
@@ -341,11 +343,31 @@
     const inicios = [];
     for (let m = HORA_ABERTURA * MINUTOS_POR_HORA; m < HORA_FECHAMENTO * MINUTOS_POR_HORA; m += PASSO_INICIO_MIN) inicios.push(m);
     $("campoInicio").replaceChildren(...inicios.map((m) => el("option", { value: String(m), text: minutosParaHHMM(m) })));
-    $("campoDuracao").replaceChildren(...DURACOES_MIN.map((m) => {
-      const h = Math.floor(m / MINUTOS_POR_HORA), r = m % MINUTOS_POR_HORA;
-      const txt = h ? h + "h" + (r ? pad(r) : "") : r + " min";
-      return el("option", { value: String(m), text: txt });
+    $("campoDuracao").replaceChildren(...DURACOES_MIN.map((m) => el("option", { value: String(m), text: rotuloDuracao(m) })));
+    const chips = DURACOES_RAPIDAS_MIN.map((m) => el("button", {
+      type: "button", class: "chip", "data-min": String(m), text: rotuloDuracao(m),
+      onclick: () => escolherDuracao(m, false)
     }));
+    chips.push(el("button", { type: "button", class: "chip", "data-min": "", text: ROTULO_OUTRA,
+      onclick: () => escolherDuracao(Number($("campoDuracao").value), true) }));
+    $("chipsDuracao").replaceChildren(...chips);
+  }
+
+  function rotuloDuracao(m) {
+    const h = Math.floor(m / MINUTOS_POR_HORA), r = m % MINUTOS_POR_HORA;
+    return h ? h + "h" + (r ? pad(r) : "") : r + " min";
+  }
+
+  // Botões rápidos; "Outra" mostra o seletor completo
+  function escolherDuracao(minutos, outra) {
+    const rapida = !outra && DURACOES_RAPIDAS_MIN.includes(minutos);
+    $("campoDuracao").value = String(minutos);
+    $("campoDuracao").hidden = rapida;
+    document.querySelectorAll("#chipsDuracao .chip").forEach((c) => {
+      const ativo = rapida ? c.dataset.min === String(minutos) : c.dataset.min === "";
+      c.setAttribute("aria-pressed", String(ativo));
+    });
+    atualizarFim();
   }
 
   function abrirModal(ag, dataStr, minutoInicio) {
@@ -357,8 +379,8 @@
     const dur = ag ? Math.round((ag.fim - ag.inicio) / 60000) : DURACAO_PADRAO_MIN;
     $("campoData").value = ag ? dataISO(ag.inicio) : (dataStr || dataISO(diaPadraoNovo()));
     $("campoInicio").value = String(Math.round(ini / PASSO_INICIO_MIN) * PASSO_INICIO_MIN);
-    if (!DURACOES_MIN.includes(dur)) $("campoDuracao").append(el("option", { value: String(dur), text: dur + " min" }));
-    $("campoDuracao").value = String(dur);
+    if (!DURACOES_MIN.includes(dur)) $("campoDuracao").append(el("option", { value: String(dur), text: rotuloDuracao(dur) }));
+    escolherDuracao(dur, false);
     $("campoObservacao").value = ag && ag.observacao ? ag.observacao : "";
     $("campoValor").value = ag && ag.valor !== null ? String(ag.valor).replace(".", ",") : "";
     atualizarFim();
@@ -392,8 +414,12 @@
     if (!$("campoData").value) { $("fimPrevisto").textContent = ""; return; }
     const { ini, fim } = lerPeriodo();
     const choque = estado.agendamentos.find((a) => a.id !== estado.editandoId && a.inicio < fim && a.fim > ini);
-    $("fimPrevisto").textContent = "Termina às " + hhmm(fim) + (choque ? " · choca com " + nomeDe(choque.profissional_id) + " (" + hhmm(choque.inicio) + "–" + hhmm(choque.fim) + ")" : "");
-    $("fimPrevisto").style.color = choque ? "var(--erro)" : "";
+    const passaFechamento = fim > dataDeISO($("campoData").value, HORA_FECHAMENTO * MINUTOS_POR_HORA);
+    let txt = "Termina às " + hhmm(fim);
+    if (passaFechamento) txt += " · passa do fechamento (" + HORA_FECHAMENTO + "h)";
+    if (choque) txt += " · choca com " + nomeDe(choque.profissional_id) + " (" + hhmm(choque.inicio) + "–" + hhmm(choque.fim) + ")";
+    $("fimPrevisto").textContent = txt;
+    $("fimPrevisto").style.color = choque || passaFechamento ? "var(--erro)" : "";
   }
 
   async function salvar(e) {

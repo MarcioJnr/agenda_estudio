@@ -119,7 +119,11 @@ button { cursor: pointer; }
 .modal label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
 .modal small { font-weight: 400; color: var(--suave); }
 .modal input, .modal select { height: 48px; border-radius: 12px; border: 1px solid var(--linha-forte); background: var(--fundo); padding: 0 12px; font-size: 16px; width: 100%; }
-.linha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.duracao { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.duracao legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 4px; }
+.chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.chip { height: 44px; border-radius: 12px; border: 1px solid var(--linha-forte); background: var(--fundo); font-weight: 700; font-size: 15px; padding: 0 4px; }
+.chip[aria-pressed=true] { background: var(--acento); color: var(--acento-tinta); border-color: var(--acento); }
 .fim-previsto { margin: -4px 0 0; font-size: 14px; color: var(--suave); }
 .modal-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .espaco { flex: 1; }
