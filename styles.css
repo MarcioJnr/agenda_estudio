@@ -1,19 +1,21 @@
-/* Paleta "luxo suave" de estúdios de estética: pérola, rosa quartzo, dourado champanhe */
+/* Paleta "verde e ouro": esmeralda, oliva, dourado antigo, champanhe e mocha */
 :root {
   color-scheme: light dark;
-  --fundo: light-dark(#F7EFEB, #221A1C);
-  --cartao: light-dark(#FFFBF9, #2E2427);
-  --tinta: light-dark(#3A2A2E, #F3E8E4);
-  --suave: light-dark(#8A7579, #B9A6A9);
-  --linha: light-dark(#EADCD6, #3D3135);
-  --linha-forte: light-dark(#DCC8C1, #4C3D42);
-  --acento: light-dark(#A2525E, #E39AA4);
-  --acento-tinta: light-dark(#FFFFFF, #2A1A1E);
-  --p1: light-dark(#EBC1BC, #8E4F55);      /* Maísa: rosa quartzo */
-  --p1-borda: light-dark(#B8706B, #E0A3A0);
-  --p2: light-dark(#E9DAB2, #7C6A3C);      /* Ozelia: dourado champanhe */
-  --p2-borda: light-dark(#A68745, #DCC383);
-  --erro: light-dark(#B3261E, #FFB4AB);
+  --fundo: light-dark(#F6EEDF, #0B241C);
+  --cartao: light-dark(#FFFAF1, #11322A);
+  --tinta: light-dark(#0D3B2E, #F1E4CF);
+  --suave: light-dark(#7A6248, #C9B596);
+  --linha: light-dark(#EADDC6, #1D4337);
+  --linha-forte: light-dark(#D9C6A3, #2A5546);
+  --acento: light-dark(#0D3B2E, #C6A85D);
+  --acento-tinta: light-dark(#F1E4CF, #0B241C);
+  --ouro: light-dark(#A8873B, #C6A85D);
+  --p1: light-dark(#EBD9A6, #5E4D22);      /* Maísa: dourado antigo */
+  --p1-borda: light-dark(#B08F3E, #D9BD72);
+  --p2: light-dark(#CBD5BC, #2F4A30);      /* Ozelia: verde oliva / esmeralda */
+  --p2-borda: light-dark(#4E5D3E, #9DB07F);
+  --erro: light-dark(#9B2C2C, #F2A7A0);
+  --sombra: light-dark(rgb(13 59 46 / .10), rgb(0 0 0 / .35));
   --hora: 56px;
 }
 :root[data-theme=light] { color-scheme: light; }
@@ -32,27 +34,28 @@ button { cursor: pointer; }
 
 /* Entrada */
 .entrada { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
-  background: radial-gradient(120% 70% at 50% 0%, var(--p1) 0%, transparent 60%), var(--fundo); }
+  background: radial-gradient(120% 60% at 50% 0%, var(--p1) 0%, transparent 62%), radial-gradient(90% 50% at 50% 100%, var(--p2) 0%, transparent 60%), var(--fundo); }
 .entrada-caixa { width: 100%; max-width: 380px; text-align: center; }
 .entrada h1 { font-size: 40px; }
 .sub { color: var(--suave); margin: 8px 0 28px; }
 .escolha { display: grid; gap: 14px; }
 .pessoa { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 18px; border: 2px solid transparent;
-  background: var(--cartao); font-size: 20px; font-weight: 700; text-align: left; box-shadow: 0 6px 20px rgb(58 42 46 / .08); }
+  background: var(--cartao); font-size: 20px; font-weight: 700; text-align: left; box-shadow: 0 6px 20px var(--sombra); }
 .pessoa .bola { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: Marcellus, serif; font-size: 20px; }
 .pessoa small { display: block; font-weight: 400; font-size: 14px; color: var(--suave); }
 .pin-titulo { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
 .pin-pontos { display: flex; justify-content: center; gap: 16px; margin-bottom: 4px; }
-.pin-pontos span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--acento); }
-.pin-pontos span.cheio { background: var(--acento); }
+.pin-pontos span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ouro); }
+.pin-pontos span.cheio { background: var(--ouro); }
 .teclado { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 280px; margin: 8px auto 12px; }
-.teclado button { height: 64px; border-radius: 50%; border: 0; background: var(--cartao); font-size: 24px; font-weight: 600; box-shadow: 0 3px 10px rgb(58 42 46 / .08); }
+.teclado button { height: 64px; border-radius: 50%; border: 0; background: var(--cartao); font-size: 24px; font-weight: 600; box-shadow: 0 3px 10px var(--sombra); }
 .teclado button.vazio { visibility: hidden; }
 .teclado button.acao { font-size: 15px; background: transparent; box-shadow: none; color: var(--suave); }
 
 /* Topo e navegação */
 .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 6px; max-width: 1240px; margin: 0 auto; }
 .topo h1 { font-size: 26px; }
+.topo h1::after { content: ""; display: block; width: 36px; height: 2px; background: var(--ouro); margin-top: 6px; }
 .quem { display: flex; align-items: center; gap: 4px; }
 .selo { padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
 .semana-nav { display: flex; align-items: center; gap: 8px; padding: 4px 16px; max-width: 1240px; margin: 0 auto; }
@@ -65,7 +68,7 @@ button { cursor: pointer; }
 .dia-aba b { font-size: 18px; }
 .dia-aba i { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
 .dia-aba i.tem { background: var(--acento); }
-.dia-aba.hoje b { color: var(--acento); }
+.dia-aba.hoje b { color: var(--ouro); }
 .dia-aba[aria-selected=true] { background: var(--tinta); color: var(--fundo); }
 .dia-aba[aria-selected=true] small, .dia-aba[aria-selected=true] b { color: inherit; }
 .dia-aba[aria-selected=true] i.tem { background: var(--fundo); }
@@ -78,16 +81,16 @@ button { cursor: pointer; }
 .grade-cab, .grade-corpo { display: grid; grid-template-columns: 48px repeat(var(--dias), minmax(0, 1fr)); }
 .grade-cab { border-bottom: 1px solid var(--linha); position: sticky; top: 0; z-index: 3; background: var(--cartao); }
 .grade-cab div { padding: 8px 4px; text-align: center; font-size: 14px; text-transform: capitalize; }
-.grade-cab div.hoje { color: var(--acento); font-weight: 700; }
+.grade-cab div.hoje { color: var(--ouro); font-weight: 700; }
 .horas { position: relative; }
 .horas span { position: absolute; right: 6px; font-size: 12px; color: var(--suave); transform: translateY(-50%); }
 .horas span:first-child { transform: none; }
 .dia { position: relative; border-left: 1px solid var(--linha); cursor: copy;
   background-image: linear-gradient(var(--linha-forte) 1px, transparent 1px), linear-gradient(var(--linha) 1px, transparent 1px);
   background-size: 100% var(--hora), 100% calc(var(--hora) / 2); }
-.dia.passado { background-color: light-dark(rgb(58 42 46 / .025), rgb(0 0 0 / .15)); }
-.agora { position: absolute; left: 0; right: 0; height: 2px; background: var(--acento); z-index: 2; pointer-events: none; }
-.agora::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--acento); }
+.dia.passado { background-color: light-dark(rgb(13 59 46 / .03), rgb(0 0 0 / .18)); }
+.agora { position: absolute; left: 0; right: 0; height: 2px; background: var(--ouro); z-index: 2; pointer-events: none; }
+.agora::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ouro); }
 .ev { position: absolute; left: 3px; right: 3px; border-radius: 10px; padding: 4px 8px; overflow: hidden; font-size: 13px; line-height: 1.25;
   border: 0; border-left: 4px solid var(--b); background: var(--c); color: var(--tinta); text-align: left; z-index: 1; cursor: pointer; }
 .ev b { display: block; font-size: 13px; }
@@ -104,14 +107,14 @@ button { cursor: pointer; }
 .card small { color: var(--suave); font-size: 14px; }
 .card strong { display: block; font-size: 28px; font-family: Marcellus, serif; font-weight: 400; margin: 2px 0; }
 .card p { margin: 0; font-size: 14px; color: var(--suave); }
-.card p b { color: var(--acento); }
+.card p b { color: var(--ouro); }
 
 /* Botão flutuante */
 .fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 5; border: 0; border-radius: 999px;
-  padding: 0 22px; height: 56px; background: var(--acento); color: var(--acento-tinta); font-weight: 700; box-shadow: 0 8px 24px rgb(162 82 94 / .35); }
+  padding: 0 22px; height: 56px; background: var(--acento); color: var(--acento-tinta); font-weight: 700; box-shadow: 0 8px 24px var(--sombra); }
 
 /* Modal */
-.modal-fundo { position: fixed; inset: 0; z-index: 10; background: rgb(34 26 28 / .45); display: grid; align-items: end; justify-items: center; }
+.modal-fundo { position: fixed; inset: 0; z-index: 10; background: rgb(11 36 28 / .55); display: grid; align-items: end; justify-items: center; }
 .modal { width: 100%; max-width: 480px; background: var(--cartao); border-radius: 22px 22px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
   display: grid; gap: 12px; max-height: 92dvh; overflow-y: auto; }
 @media (min-width: 600px) { .modal-fundo { align-items: center; } .modal { border-radius: 22px; } }

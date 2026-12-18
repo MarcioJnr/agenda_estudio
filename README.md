@@ -6,7 +6,7 @@ Agenda compartilhada entre Maísa e Ozelia para o uso do estúdio, das 6h às 23
 - Grade da semana com uma cor para cada profissional. No celular, a visualização é por dia.
 - **O banco não deixa marcar horários sobrepostos.** Um horário que chocar com outro é recusado.
 - Observação e valor do serviço são **privados**: só a dona do horário vê. A outra vê apenas "Ocupado – nome".
-- Resumo da semana e do mês com o total e o número de atendimentos. Para a Maísa, aparece também o repasse de 10% ao estúdio.
+- Resumo da semana e do mês com o total e o número de atendimentos. Para a Maísa, aparece também o repasse de 20% ao estúdio.
 - Atualização em tempo real: quando uma marca um horário, ele aparece para a outra. Como reforço, a página também recarrega a cada 30 s e ao voltar para a aba.
 
 ## Arquitetura
