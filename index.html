@@ -41,6 +41,7 @@
     <h1>Agenda do estúdio</h1>
     <div class="quem">
       <span class="selo" id="seloUsuaria"></span>
+      <button type="button" class="link" id="btnLembretes">Lembretes</button>
       <button type="button" class="link" id="btnSair">Sair</button>
     </div>
   </header>
@@ -101,6 +102,20 @@
       <button type="submit" class="btn-pri" id="btnSalvar">Salvar</button>
     </div>
   </form>
+</div>
+
+<!-- Modal de lembretes -->
+<div class="modal-fundo" id="modalLembretes" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lembTitulo">
+    <h2 id="lembTitulo">Lembretes</h2>
+    <div id="lembConteudo" class="lemb"></div>
+    <p class="erro" id="lembErro" role="alert"></p>
+    <div class="modal-acoes">
+      <button type="button" class="btn-sec" id="btnTesteLembrete" hidden>Enviar teste</button>
+      <span class="espaco"></span>
+      <button type="button" class="btn-pri" id="btnFecharLembretes">Fechar</button>
+    </div>
+  </div>
 </div>
 
 <div class="aviso" id="aviso" role="status" hidden></div>

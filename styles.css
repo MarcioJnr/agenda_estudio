@@ -56,7 +56,8 @@ button { cursor: pointer; }
 .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px 6px; max-width: 1240px; margin: 0 auto; }
 .topo h1 { font-size: 26px; }
 .topo h1::after { content: ""; display: block; width: 36px; height: 2px; background: var(--ouro); margin-top: 6px; }
-.quem { display: flex; align-items: center; gap: 4px; }
+.quem { display: flex; align-items: center; gap: 10px; flex: none; }
+.quem .link { font-size: 15px; padding: 10px 2px; }
 .selo { padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
 .semana-nav { display: flex; align-items: center; gap: 8px; padding: 4px 16px; max-width: 1240px; margin: 0 auto; }
 .seta { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linha-forte); background: var(--cartao); font-size: 22px; line-height: 1; }
@@ -136,10 +137,20 @@ button { cursor: pointer; }
 .btn-excluir { background: transparent; color: var(--erro); padding: 0 8px !important; }
 .btn-pri:disabled { opacity: .6; }
 
+/* Lembretes */
+.lemb p { margin: 0 0 10px; }
+.lemb ol { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 6px; }
+.lemb .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
+.lemb small { color: var(--suave); }
+
 /* Aviso */
 .aviso { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
   background: var(--tinta); color: var(--fundo); padding: 12px 18px; border-radius: 14px; font-size: 15px; max-width: calc(100% - 32px); text-align: center; }
 
+@media (max-width: 480px) {
+  .topo h1 { font-size: 21px; }
+  .selo { display: none; }
+}
 @media (min-width: 760px) {
   .dias-abas { display: none; }
   .topo h1 { font-size: 32px; }

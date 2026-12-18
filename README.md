@@ -9,6 +9,14 @@ Agenda compartilhada entre Maísa e Ozelia para o uso do estúdio, das 6h às 23
 - Resumo da semana e do mês com o total e o número de atendimentos. Para a Maísa, aparece também o repasse de 20% ao estúdio.
 - Atualização em tempo real: quando uma marca um horário, ele aparece para a outra. Como reforço, a página também recarrega a cada 30 s e ao voltar para a aba.
 
+## Lembretes (notificações)
+
+- Cada uma toca em **Lembretes** e escolhe **1h** ou **2h antes**. No iPhone, isso só funciona com a agenda adicionada à Tela de Início (iOS 16.4 ou mais novo) e aberta pelo ícone.
+- A notificação mostra só o horário, sem nome de cliente nem valor.
+- Funcionamento: o `pg_cron` chama a Edge Function `enviar-lembretes` a cada 5 minutos. A função envia o Web Push e registra o envio em `lembretes_enviados`, para não repetir. Se o horário for remarcado, o lembrete volta a valer.
+- As chaves VAPID foram geradas pela própria função e ficam na tabela `chaves_push`. A privada nunca sai do servidor.
+- O código da função está em `supabase/functions/enviar-lembretes/` e já está publicado no projeto.
+
 ## Arquitetura
 
 - Front-end estático (HTML, CSS e JS puros), sem build.

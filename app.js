@@ -22,6 +22,9 @@
   const CANAL_TEMPO_REAL = "agenda-estudio";
   const EVENTO_MUDANCA = "mudou";
   const ERRO_SESSAO = "SESSAO_INVALIDA";
+  const FUNCAO_LEMBRETES = "enviar-lembretes";
+  const ANTECEDENCIAS_MIN = [60, 120];
+  const ARQUIVO_SW = "sw.js";
   const CORES = {
     1: { fundo: "var(--p1)", borda: "var(--p1-borda)" },
     2: { fundo: "var(--p2)", borda: "var(--p2-borda)" }
@@ -221,6 +224,11 @@
 
   async function sair() {
     const token = estado.sessao && estado.sessao.token;
+    // Este aparelho para de receber os lembretes de quem saiu
+    try {
+      const sub = await inscricaoAtual();
+      if (token && sub) await rpc("remover_inscricao_push", { p_token: token, p_endpoint: sub.endpoint });
+    } catch (e) { /* segue saindo */ }
     encerrarSessao();
     if (token) { try { await rpc("sair", { p_token: token }); } catch (e) { /* já saiu localmente */ } }
   }
@@ -471,6 +479,120 @@
     } catch (err) { $("modalErro").textContent = err.message; }
   }
 
+  // ---------- Lembretes (Web Push) ----------
+  let registroSW = null;
+  const suportaPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const ehIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const modoApp = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+  async function registrarSW() {
+    if (!("serviceWorker" in navigator)) return;
+    try { registroSW = await navigator.serviceWorker.register(ARQUIVO_SW); } catch (e) { registroSW = null; }
+  }
+
+  async function inscricaoAtual() {
+    if (!suportaPush()) return null;
+    try {
+      const reg = registroSW || await navigator.serviceWorker.getRegistration();
+      return reg ? await reg.pushManager.getSubscription() : null;
+    } catch (e) { return null; }
+  }
+
+  function base64UrlParaBytes(b64) {
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    const bruto = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(bruto, (c) => c.charCodeAt(0));
+  }
+
+  async function chavePublicaPush() {
+    let chave = await rpc("chave_publica_push");
+    if (!chave) {
+      const { data } = await sb.functions.invoke(FUNCAO_LEMBRETES, { body: { tipo: "chave" } });
+      chave = data && data.publica;
+    }
+    if (!chave) throw new Error("Não foi possível preparar as notificações. Tente de novo.");
+    return chave;
+  }
+
+  function instrucoesTelaInicio() {
+    return [
+      el("p", { text: "Para receber os lembretes no iPhone, a agenda precisa estar na tela inicial:" }),
+      el("ol", {}, [
+        el("li", { text: "Abra este link no Safari." }),
+        el("li", { text: "Toque em Compartilhar e depois em \"Adicionar à Tela de Início\"." }),
+        el("li", { text: "Abra a agenda pelo novo ícone e toque em Lembretes." })
+      ])
+    ];
+  }
+
+  async function desenharLembretes() {
+    const c = $("lembConteudo");
+    $("btnTesteLembrete").hidden = true;
+    if (!suportaPush() || (ehIOS() && !modoApp())) { c.replaceChildren(...instrucoesTelaInicio()); return; }
+    if (Notification.permission === "denied") {
+      c.replaceChildren(el("p", { text: "As notificações estão bloqueadas para a agenda. Libere em Ajustes → Notificações → Agenda → Permitir Notificações, e volte aqui." }));
+      return;
+    }
+    c.replaceChildren(el("p", { text: "Carregando…" }));
+    let atual = null;
+    try {
+      const sub = await inscricaoAtual();
+      if (sub) atual = await rpc("minha_inscricao_push", { p_token: estado.sessao.token, p_endpoint: sub.endpoint });
+    } catch (e) { $("lembErro").textContent = e.message; }
+    const opcoes = [{ min: 0, txt: "Desligado" }].concat(ANTECEDENCIAS_MIN.map((m) => ({ min: m, txt: (m / MINUTOS_POR_HORA) + "h antes" })));
+    c.replaceChildren(
+      el("p", { text: "Avisar antes dos seus atendimentos:" }),
+      el("div", { class: "chips" }, opcoes.map((o) => el("button", {
+        type: "button", class: "chip", "aria-pressed": String((atual || 0) === o.min), text: o.txt,
+        onclick: () => escolherAntecedencia(o.min)
+      }))),
+      el("small", { text: "Vale para este aparelho. A notificação mostra só o horário, sem nome de cliente nem valor." })
+    );
+    $("btnTesteLembrete").hidden = !atual;
+  }
+
+  async function escolherAntecedencia(minutos) {
+    $("lembErro").textContent = "";
+    try {
+      if (minutos) {
+        // No iPhone o pedido de permissão precisa sair direto do toque
+        const permissao = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+        if (permissao !== "granted") { await desenharLembretes(); return; }
+        const reg = registroSW || await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlParaBytes(await chavePublicaPush()) });
+        const j = sub.toJSON();
+        await rpc("salvar_inscricao_push", { p_token: estado.sessao.token, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_antecedencia: minutos });
+        aviso("Lembretes ativados: " + (minutos / MINUTOS_POR_HORA) + "h antes");
+      } else {
+        const sub = await inscricaoAtual();
+        if (sub) {
+          await rpc("remover_inscricao_push", { p_token: estado.sessao.token, p_endpoint: sub.endpoint });
+          await sub.unsubscribe();
+        }
+        aviso("Lembretes desligados");
+      }
+    } catch (e) {
+      console.error(e);
+      $("lembErro").textContent = "Não foi possível alterar os lembretes. Verifique a internet e tente de novo.";
+    }
+    await desenharLembretes();
+  }
+
+  async function enviarTesteLembrete() {
+    const btn = $("btnTesteLembrete");
+    btn.disabled = true; $("lembErro").textContent = "";
+    try {
+      const { data, error } = await sb.functions.invoke(FUNCAO_LEMBRETES, { body: { tipo: "teste", token: estado.sessao.token } });
+      if (error || !data || !data.enviados) throw new Error("Não foi possível enviar o teste.");
+      aviso("Teste enviado. Confira as notificações.");
+    } catch (e) { $("lembErro").textContent = e.message; }
+    finally { btn.disabled = false; }
+  }
+
+  function abrirLembretes() { $("lembErro").textContent = ""; $("modalLembretes").hidden = false; desenharLembretes(); }
+  function fecharLembretes() { $("modalLembretes").hidden = true; }
+
   // ---------- Navegação ----------
   function irParaSemana(delta) {
     estado.semana = addDias(estado.semana, delta * DIAS_SEMANA);
@@ -485,6 +607,10 @@
     montarOpcoesModal();
     $("btnTrocarPessoa").addEventListener("click", mostrarEntrada);
     $("btnSair").addEventListener("click", sair);
+    $("btnLembretes").addEventListener("click", abrirLembretes);
+    $("btnFecharLembretes").addEventListener("click", fecharLembretes);
+    $("btnTesteLembrete").addEventListener("click", enviarTesteLembrete);
+    $("modalLembretes").addEventListener("click", (e) => { if (e.target === $("modalLembretes")) fecharLembretes(); });
     $("btnSemanaAnterior").addEventListener("click", () => irParaSemana(-1));
     $("btnProximaSemana").addEventListener("click", () => irParaSemana(1));
     $("btnHoje").addEventListener("click", irParaHoje);
@@ -507,6 +633,7 @@
   }
 
   ligarEventos();
+  registrarSW();
   const salva = armazenamento.ler();
   if (salva && salva.token) iniciarAgenda(salva.token); else mostrarEntrada();
 })();
