@@ -1,4 +1,5 @@
 # Faz uma chamada leve por dia ao Supabase para o projeto gratuito não ser pausado por inatividade.
+# Usa a mesma URL e chave pública do config.js (a chave anon já é pública no site).
 name: Manter Supabase ativo
 on:
   schedule:
@@ -8,8 +9,10 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Chamar listar_profissionais
         run: |
-          curl -sf -X POST "https://xzmsqlfqxyrtofuwxqiv.supabase.co/rest/v1/rpc/listar_profissionais" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Content-Type: application/json" -d "{}" > /dev/null
+          URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' config.js)
+          KEY=$(grep -o 'eyJ[^"]*' config.js)
+          curl -sf -X POST "$URL/rest/v1/rpc/listar_profissionais" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d "{}" > /dev/null

@@ -21,7 +21,7 @@ Agenda compartilhada entre Maísa e Ozelia para o uso do estúdio, das 6h às 23
 
 1. Crie um repositório e envie o conteúdo desta pasta.
 2. No repositório, abra **Settings → Pages**. Em *Source*, escolha **Deploy from a branch** e selecione `main` / `(root)`.
-3. Em **Settings → Secrets and variables → Actions**, crie o segredo `SUPABASE_ANON_KEY` com a chave que está em `config.js`. O workflow `manter-ativo.yml` usa essa chave para chamar o banco uma vez por dia e impedir que o plano gratuito pause o projeto.
+3. O workflow `manter-ativo.yml` chama o banco uma vez por dia, usando a URL e a chave pública do `config.js`, para o plano gratuito não pausar o projeto. Não é preciso configurar segredo.
 4. Envie o link do Pages para as duas. No celular, usem **Compartilhar → Adicionar à Tela de Início** (iPhone) ou **⋮ → Adicionar à tela inicial** (Android).
 
 > Também funciona no Vercel ou no Netlify: é só importar a pasta como site estático.
