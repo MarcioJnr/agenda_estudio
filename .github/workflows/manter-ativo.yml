@@ -1,0 +1,15 @@
+# Faz uma chamada leve por dia ao Supabase para o projeto gratuito não ser pausado por inatividade.
+name: Manter Supabase ativo
+on:
+  schedule:
+    - cron: "17 11 * * *"   # todo dia às 08:17 (horário de Brasília)
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar listar_profissionais
+        run: |
+          curl -sf -X POST "https://xzmsqlfqxyrtofuwxqiv.supabase.co/rest/v1/rpc/listar_profissionais" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json" -d "{}" > /dev/null
